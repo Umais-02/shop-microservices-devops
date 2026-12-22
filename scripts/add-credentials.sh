@@ -5,11 +5,11 @@ set -euo pipefail
 [ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
 read -rp  "DockerHub username: " DH_USER
 read -rsp "Paste DockerHub token (hidden): " DH_TOKEN; echo
+while :; do
 read -rsp "Choose a Jenkins password for user 'admin' (hidden): " JPW; echo
 read -rsp "Repeat the Jenkins password: " JPW2; echo
 DH_USER=$(printf %s "$DH_USER" | tr -d '[:space:]'); DH_TOKEN=$(printf %s "$DH_TOKEN" | tr -d '[:space:]')
-[ "$JPW" = "$JPW2" ] || { echo "Passwords differ. Nothing was changed."; exit 1; }
-[ ${#JPW} -ge 10 ] || { echo "Use at least 10 characters. Nothing was changed."; exit 1; }
+[ "$JPW" = "$JPW2" ] && [ ${#JPW} -ge 10 ] && break; echo "Passwords must match and have 10+ characters. Try again."; done
 [ -n "$DH_USER" ] && [ -n "$DH_TOKEN" ] || { echo "Username and token are required."; exit 1; }
 J=/var/lib/jenkins; S=$J/.setup-secrets
 trap 'rm -f "$S" "$J/init.groovy.d/10-credentials.groovy"' EXIT
