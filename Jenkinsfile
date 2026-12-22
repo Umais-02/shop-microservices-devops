@@ -9,7 +9,7 @@ pipeline {
   }
   triggers { githubPush() }
   parameters {
-    string(name: 'CLEANUP_DELAY_MINUTES', defaultValue: '20', description: 'Wait before everything is removed')
+    string(name: 'CLEANUP_DELAY_MINUTES', defaultValue: '10', description: 'Wait before everything is removed')
   }
   environment {
     TAG = "1.${BUILD_NUMBER}.0"
@@ -116,8 +116,8 @@ pipeline {
       archiveArtifacts artifacts: 'evidence/**', allowEmptyArchive: true
       script {
         if (env.REGISTRY_USER) {
-          echo "Cleaning up in ${params.CLEANUP_DELAY_MINUTES ?: '20'} minutes"
-          sleep time: (params.CLEANUP_DELAY_MINUTES ?: '20').toInteger(), unit: 'MINUTES'
+          echo "Cleaning up in ${params.CLEANUP_DELAY_MINUTES ?: '10'} minutes"
+          sleep time: (params.CLEANUP_DELAY_MINUTES ?: '10').toInteger(), unit: 'MINUTES'
           sh 'mkdir -p evidence; bash scripts/cleanup.sh "$REGISTRY_USER" 2>&1 | tee evidence/cleanup.txt'
           archiveArtifacts artifacts: 'evidence/cleanup.txt', allowEmptyArchive: true
         }
