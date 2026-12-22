@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: products, namespace: shop}
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  selector: {matchLabels: {app: products}}
+  template:
+    metadata:
+      labels: {app: products}
+      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "5001"}
+    spec:
+      containers:
+        - name: products
+          image: REGISTRY_USER/shop-products:IMAGE_TAG  # filled in by the pipeline
+          ports: [{containerPort: 5001}]
+          env:
+            - name: DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: shop-db, key: password}}
+            - {name: DATABASE_URL, value: "postgresql://shop:$(DB_PASSWORD)@db:5432/shop"}
+          startupProbe:
+            httpGet: {path: /health, port: 5001}
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: {path: /health, port: 5001}
+            periodSeconds: 3
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: 5001}
+            periodSeconds: 10
+          lifecycle:
+            preStop: {exec: {command: [sleep, "5"]}}  # let endpoints update first
+          resources:
+            requests: {cpu: 100m, memory: 96Mi}
+            limits: {cpu: 250m, memory: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: products, namespace: shop}
+spec:
+  selector: {app: products}
+  ports: [{port: 5001}]

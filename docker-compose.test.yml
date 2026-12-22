@@ -1,0 +1,21 @@
+# Throwaway stack for the functional tests. Nothing is published on the host.
+services:
+  db:
+    image: postgres:16-alpine
+    environment: {POSTGRES_USER: shop, POSTGRES_DB: shop, POSTGRES_PASSWORD: "${DB_PASSWORD:?}"}
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U shop -d shop"], interval: 2s, retries: 30}
+  products:
+    image: ${REGISTRY_USER:?}/shop-products:${TAG:?}
+    environment: {DATABASE_URL: "postgresql://shop:${DB_PASSWORD}@db/shop"}
+    depends_on: {db: {condition: service_healthy}}
+  orders:
+    image: ${REGISTRY_USER}/shop-orders:${TAG}
+    environment: {DATABASE_URL: "postgresql://shop:${DB_PASSWORD}@db/shop", PRODUCTS_URL: "http://products:5001"}
+    depends_on: {db: {condition: service_healthy}}
+  web:
+    image: ${REGISTRY_USER}/shop-web:${TAG}
+    environment: {PRODUCTS_URL: "http://products:5001", ORDERS_URL: "http://orders:5002"}
+    depends_on: [products, orders]
+  selenium:
+    image: selenium/standalone-chrome:131.0
+    shm_size: 1gb

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desk Supply Shop</title>
+<style>
+:root{--ink:#17212b;--muted:#5d6b78;--line:#dde4ea;--bg:#f4f7f9;--accent:#0b6e69}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--ink);color:#fff}.wrap{max-width:1040px;margin:auto;padding:20px}
+header .wrap{display:flex;justify-content:space-between;align-items:center}h1{font-size:22px;margin:0}
+#version{font-size:14px;color:#c4d0da}h2{font-size:18px;margin:28px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.card,table{background:#fff;border:1px solid var(--line);border-radius:10px}.card{padding:18px}
+.card h3{margin:0;font-size:16px}.price{font-size:24px;font-weight:700;margin:6px 0 0}.stock{color:var(--muted);font-size:14px}
+form{display:flex;gap:8px;margin-top:14px}input{width:70px;padding:8px;border:1px solid #9aa8b4;border-radius:6px;font:inherit}
+button{flex:1;border:0;border-radius:6px;background:var(--accent);color:#fff;font:600 15px system-ui;padding:9px;cursor:pointer}
+button:hover{background:#09544f}.note{padding:12px 16px;border-radius:8px;margin-top:8px}
+.ok{background:#dff3ea;color:#0f5132}.bad{background:#fbe4e4;color:#842029}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Desk Supply Shop</h1><span id="version">Version {{ version }}</span></div></header>
+<main class="wrap">
+{% if message %}<p id="message" class="note ok" role="status">{{ message }}</p>{% endif %}
+{% if error %}<p id="error" class="note bad" role="alert">{{ error }}</p>{% endif %}
+<h2>Products</h2>
+<div class="grid">
+{% for p in products %}
+<section class="card product" data-id="{{ p.id }}">
+<h3>{{ p.name }}</h3><p class="price">${{ "%.2f"|format(p.price) }}</p><span class="stock">{{ p.stock }} in stock</span>
+<form method="post" action="/buy"><input type="hidden" name="product_id" value="{{ p.id }}">
+<input type="number" name="quantity" value="1" min="1" aria-label="Quantity of {{ p.name }}"><button>Buy</button></form>
+</section>
+{% endfor %}
+</div>
+<h2>Recent orders</h2>
+<table id="orders"><thead><tr><th>Order</th><th>Product</th><th>Quantity</th><th>Total</th></tr></thead><tbody>
+{% for o in orders %}<tr><td>#{{ o.id }}</td><td>{{ o.product_name }}</td><td>{{ o.quantity }}</td><td>${{ "%.2f"|format(o.total) }}</td></tr>
+{% else %}<tr><td colspan="4">No orders yet.</td></tr>{% endfor %}
+</tbody></table>
+</main>
+</body></html>
