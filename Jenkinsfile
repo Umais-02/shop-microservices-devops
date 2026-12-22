@@ -77,18 +77,10 @@ pipeline {
     }
     stage('Functional Tests') {
       steps {
-        sh '''
-          set -e
-          export DB_PASSWORD=$(openssl rand -hex 16)
-          docker compose -p shop-test -f docker-compose.test.yml up -d
-          docker run --rm --network shop-test_default -u $(id -u):$(id -g) -e HOME=/tmp -v "$PWD:/w" -w /w python:3.12-slim sh -c '
-            python -m venv /tmp/v && /tmp/v/bin/pip install -q --no-cache-dir -r functional-tests/requirements.txt &&
-            /tmp/v/bin/pytest -v -p no:cacheprovider functional-tests --junitxml=reports/functional.xml --html=reports/functional.html --self-contained-html'
-        '''
+        sh 'bash scripts/functional-tests.sh'
       }
       post {
         always {
-          sh 'DB_PASSWORD=x docker compose -p shop-test -f docker-compose.test.yml down -v'
           junit 'reports/functional.xml'
           publishHTML(target: [reportDir: 'reports', reportFiles: 'functional.html', reportName: 'Functional Test Report',
                                keepAll: true, alwaysLinkToLastBuild: true, allowMissing: false])
@@ -101,7 +93,8 @@ pipeline {
         sh '''
           set -e
           minikube status || minikube start --driver=docker --cpus=2 --memory=4g
-          bash scripts/deploy.sh "$REGISTRY_USER" "$TAG" | tee evidence/deploy.txt
+          bash scripts/deploy.sh "$REGISTRY_USER" "$TAG" > evidence/deploy.txt 2>&1 || { cat evidence/deploy.txt; exit 1; }
+          cat evidence/deploy.txt
         '''
       }
     }
@@ -115,16 +108,7 @@ pipeline {
       steps { sh 'bash scripts/load-test.sh' }
     }
     stage('Capture Evidence') {
-      steps {
-        sh '''
-          set -e
-          docker rm -f shop-shots 2>/dev/null || true
-          docker run -d --name shop-shots --network minikube --network-alias shots --shm-size 1g selenium/standalone-chrome:131.0
-          docker run --rm --network minikube -u $(id -u):$(id -g) -e HOME=/tmp -e CLUSTER_IP=$(minikube ip) -v "$PWD:/w" -w /w python:3.12-slim sh -c '
-            python -m venv /tmp/v && /tmp/v/bin/pip install -q --no-cache-dir selenium==4.27.1 && /tmp/v/bin/python scripts/screenshots.py'
-        '''
-      }
-      post { always { sh 'docker rm -f shop-shots || true' } }
+      steps { sh 'bash scripts/capture.sh' }
     }
   }
   post {
