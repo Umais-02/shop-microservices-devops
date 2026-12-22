@@ -8,7 +8,7 @@ run() { # name users seconds
   echo "== $1: $2 users for $3 s =="
   docker run --rm --network host -v "$PWD/load:/load:ro" locustio/locust:2.32.4 -f /load/locustfile.py --headless \
     --host "$HOST" -u "$2" -r 20 -t "${3}s" --only-summary --exit-code-on-error 0 >"$OUT" 2>&1 || true
-  sed -n '/Response time percentiles/q;p' "$OUT" | grep -E 'Name|browse|order|Aggregated' | tee "evidence/load-$1.txt"
+  grep -E 'Name|browse|order|Aggregated|percentiles' "$OUT" | tee "evidence/load-$1.txt"
   kubectl -n shop get deployment web products | tee -a "evidence/load-$1.txt"
 }
 sample() {
@@ -28,5 +28,6 @@ run ramp-with-hpa 80 ${T[2]}
 kubectl -n shop get hpa | tee evidence/hpa.txt
 run high-after-scaling 80 ${T[3]}
 kubectl -n shop get hpa | tee -a evidence/hpa.txt
-kubectl -n shop describe hpa | grep -A20 '^Events' | tee evidence/hpa-events.txt
+kubectl -n shop get events --field-selector involvedObject.kind=HorizontalPodAutoscaler --sort-by=.lastTimestamp | tee evidence/hpa-events.txt
+kubectl -n shop get pods | tee evidence/pods-scaled.txt
 kubectl top pods -n shop | tee evidence/top.txt || true
